@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>支持 · 护照证书检查</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; max-width: 680px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 24px; letter-spacing: -0.01em; }
+  h2 { font-size: 17px; margin-top: 32px; }
+  p, li { color: #444; }
+  a { color: #0a66d8; }
+  code { background: rgba(127,127,127,.15); padding: 1px 5px; border-radius: 5px; }
+  @media (prefers-color-scheme: dark) { p, li { color: #c8c8c8; } a { color: #5aa7ff; } }
+</style>
+</head>
+<body>
+<h1>护照证书检查 · 支持</h1>
+<p>离线读取电子护照芯片，检查文档签名证书（DSC）的健康度：信任链、有效期、吊销状态与已知弱密钥。</p>
+
+<h2>使用条件</h2>
+<ul>
+  <li>iPhone，iOS 15 或更高版本，且设备支持 NFC。</li>
+  <li>支持 ICAO 9303 标准的电子护照（芯片标识 <code>A0000002471001</code>）。</li>
+  <li>核心功能完全离线，飞行模式下可用。</li>
+</ul>
+
+<h2>使用步骤</h2>
+<ol>
+  <li>打开应用并确认隐私提示。</li>
+  <li>在输入页选择「拍照识别」「手动输入」或「分字段」，填入护照资料页底部两行机读码。</li>
+  <li>将 iPhone 顶部靠近护照封面背面（封三）的芯片位置，保持 2–5 秒。</li>
+  <li>读取完成后查看「证书状态」「个人数据」「技术详情」三个标签页。</li>
+</ol>
+
+<h2>常见问题</h2>
+<p><strong>识别不到芯片？</strong>请确认护照为带电子芯片的版本，手机壳不要过厚，并尝试沿护照封三缓慢移动手机顶部。</p>
+<p><strong>提示读取中断？</strong>请保持手机贴合不动直至进度结束，然后重新贴近重试。</p>
+<p><strong>为什么结论是「无法验证」？</strong>可能原因包括签发国 CSCA 不在离线信任库、证书不在有效期内、芯片数据签名校验失败或本地时间异常。页面会给出具体原因。</p>
+<p><strong>为什么显示「命中已知弱密钥」？</strong>证书的 RSA 密钥在公开弱密钥清单中，或与其他证书共享质因子，签名不再可信。这并不等同于护照本身是伪造的。</p>
+<p><strong>数据会被上传吗？</strong>不会。全部处理在本机内存完成，不上传、不保存、不生成副本。详见<a href="privacy.html">隐私政策</a>。</p>
+
+<h2>免责声明</h2>
+<p>本工具仅检测电子签名证书健康度，不构成证件真伪或是否有效通关的官方结论。出入境证件效力以签发机关和边检部门认定为准。</p>
+
+<h2>反馈</h2>
+<p>问题反馈与功能建议请前往<a href="https://github.com/bstxzq/passportcertcheck-truststore/issues">支持页留言</a>。请勿在公开页面提交护照照片、机读码或任何个人证件信息。</p>
+</body>
+</html>
