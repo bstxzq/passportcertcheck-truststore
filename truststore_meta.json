@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "trustStoreVersion": "2026.12.03+chn.crl.13834",
+ "builtAt": "2026-12-29T11:02:44Z",
+ "sources": {
+  "cscaMasterList": {
+   "name": "BSI German CSCA Master List",
+   "issued": "2026-12-03",
+   "url": "https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/ElekAusweise/CSCA/GermanMasterList.html",
+   "sha256": "314405f53100cc903008e083428a0cba71c9339a515fbcf2199a386a554400c5",
+   "note": "商业使用须遵守 BSI 条款：不得为德国 Master List 做广告，不得暗示与 BSI 合作"
+  },
+  "crl": {
+   "name": "ICAO PKD CRL — China",
+   "url": "https://pkddownload2.icao.int/CRLs/CHN.crl",
+   "sha256": "4f31f2a4bb7b266f0293840b909aa37405778bb5abd9ba2eaff1ffcf5bc027a9",
+   "crlNumber": 13834,
+   "lastUpdate": "Nov 29 16:06:37 2026 GMT",
+   "nextUpdate": "Feb 27 16:06:37 2027 GMT",
+   "entryCount": 60
+  },
+  "weakKeys": {
+   "name": "hannob/passportcerts",
+   "url": "https://github.com/hannob/passportcerts",
+   "disclosure": "https://blog.hboeck.de/archives/911-Insecure-RSA-Keys-in-Chinas-Passport-issuing-certificates.html",
+   "published": "2026-12-28",
+   "weakCertCount": 58,
+   "primeCount": 97
+  }
+ },
+ "counts": {
+  "cscaCertificates": 621,
+  "crlEntries": 60,
+  "weakCertificates": 58,
+  "weakPrimes": 97
+ }
+}

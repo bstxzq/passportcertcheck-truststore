@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PassportCertCheck 离线信任库</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; max-width: 640px; margin: 48px auto; padding: 0 20px; }
+  h1 { font-size: 22px; letter-spacing: -0.01em; }
+  code { background: rgba(127,127,127,.15); padding: 1px 5px; border-radius: 5px; }
+  li { margin: 2px 0; }
+  p { color: #666; }
+  @media (prefers-color-scheme: dark) { p { color: #aaa; } }
+</style>
+</head>
+<body>
+<h1>PassportCertCheck 离线信任库</h1>
+<p>本目录为「护照证书检查」iOS App 手动更新信任库所用的只读静态文件，App 内置 Ed25519 公钥会对 <code>manifest.json</code> 的签名逐次校验。</p>
+<ul>
+  <li><a href="manifest.json">manifest.json</a> — 文件清单与 SHA-256</li>
+  <li><a href="manifest.sig">manifest.sig</a> — 清单签名</li>
+  <li><a href="truststore_meta.json">truststore_meta.json</a> — 版本信息</li>
+  <li><a href="csca_truststore.pack">csca_truststore.pack</a> — CSCA 信任库</li>
+  <li><a href="chn_crl.der">chn_crl.der</a> — ICAO 中国 CRL 快照</li>
+  <li><a href="weak_certs.json">weak_certs.json</a> — 已知弱密钥证书</li>
+  <li><a href="weak_primes.json">weak_primes.json</a> — 已知弱素数</li>
+</ul>
+<p>App 默认不发起任何网络请求，仅在用户显式开启并触发更新时访问本目录。</p>
+</body>
+</html>
