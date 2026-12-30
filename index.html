@@ -3,29 +3,353 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PassportCertCheck 离线信任库</title>
+<title>离线信任库 · 护照证书检查</title>
+<meta name="description" content="护照证书检查（PassportCertCheck）的离线信任库更新源：CSCA 证书、吊销列表与已知弱密钥清单的版本、文件与校验说明。">
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; max-width: 640px; margin: 48px auto; padding: 0 20px; }
-  h1 { font-size: 22px; letter-spacing: -0.01em; }
-  code { background: rgba(127,127,127,.15); padding: 1px 5px; border-radius: 5px; }
-  li { margin: 2px 0; }
-  p { color: #666; }
-  @media (prefers-color-scheme: dark) { p { color: #aaa; } }
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --line: rgba(0, 0, 0, .08);
+    --accent: #0a66d8;
+    --ok: #1d8a45;
+    --ok-bg: rgba(29, 138, 69, .10);
+    --chip: rgba(120, 120, 128, .16);
+    --code-bg: rgba(120, 120, 128, .14);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f5f5f7;
+      --muted: #98989d;
+      --line: rgba(255, 255, 255, .12);
+      --accent: #5aa7ff;
+      --ok: #4cd964;
+      --ok-bg: rgba(76, 217, 100, .14);
+      --chip: rgba(120, 120, 128, .30);
+      --code-bg: rgba(120, 120, 128, .26);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.75 -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 44px 20px 56px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .eyebrow { margin: 0 0 6px; font-size: 13px; letter-spacing: .02em; color: var(--muted); }
+  h1 { margin: 0 0 10px; font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 700; }
+  .lede { margin: 0; color: var(--muted); }
+  .card {
+    margin-top: 16px;
+    padding: 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  h2 { margin: 0 0 12px; font-size: 17px; letter-spacing: -0.01em; font-weight: 650; }
+  .version-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  .version {
+    font: 600 20px/1.3 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: -0.01em;
+    word-break: break-all;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px;
+    background: var(--ok-bg); color: var(--ok);
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .stat { padding: 12px 14px; border-radius: 12px; background: var(--chip); }
+  .stat b { display: block; font-size: 22px; line-height: 1.25; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .rows { margin: 0; }
+  .row { display: flex; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; padding-top: 2px; }
+  .row:last-child { padding-bottom: 2px; }
+  .row dt { flex: 0 0 92px; margin: 0; color: var(--muted); font-size: 13px; }
+  .row dd { flex: 1; margin: 0; min-width: 0; word-break: break-word; font-size: 14px; }
+  .files { list-style: none; margin: 0; padding: 0; }
+  .file { padding: 12px 0; border-top: 1px solid var(--line); }
+  .file:first-child { border-top: 0; padding-top: 2px; }
+  .file:last-child { padding-bottom: 2px; }
+  .file-top { display: flex; align-items: baseline; gap: 10px; }
+  .file-name { font: 600 14px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+  .file-size { margin-left: auto; flex: 0 0 auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .file-desc { margin-top: 2px; color: var(--muted); font-size: 13px; }
+  .digest {
+    display: block; margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+    background: var(--code-bg); color: var(--muted);
+    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    word-break: break-all;
+  }
+  ol.steps { margin: 0; padding-left: 20px; }
+  ol.steps li { margin: 0 0 8px; }
+  ol.steps li:last-child { margin-bottom: 0; }
+  .note { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--chip); color: var(--muted); font-size: 13px; }
+  pre {
+    margin: 12px 0 0; padding: 12px; border-radius: 10px; overflow-x: auto;
+    background: var(--code-bg);
+    font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  code { font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 5px; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  .fine { margin: 20px 0 0; color: var(--muted); font-size: 12.5px; }
+  footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
 </style>
 </head>
 <body>
-<h1>PassportCertCheck 离线信任库</h1>
-<p>本目录为「护照证书检查」iOS App 手动更新信任库所用的只读静态文件，App 内置 Ed25519 公钥会对 <code>manifest.json</code> 的签名逐次校验。</p>
-<ul>
-  <li><a href="manifest.json">manifest.json</a> — 文件清单与 SHA-256</li>
-  <li><a href="manifest.sig">manifest.sig</a> — 清单签名</li>
-  <li><a href="truststore_meta.json">truststore_meta.json</a> — 版本信息</li>
-  <li><a href="csca_truststore.pack">csca_truststore.pack</a> — CSCA 信任库</li>
-  <li><a href="chn_crl.der">chn_crl.der</a> — ICAO 中国 CRL 快照</li>
-  <li><a href="weak_certs.json">weak_certs.json</a> — 已知弱密钥证书</li>
-  <li><a href="weak_primes.json">weak_primes.json</a> — 已知弱素数</li>
-</ul>
-<p>App 默认不发起任何网络请求，仅在用户显式开启并触发更新时访问本目录。</p>
+<main>
+  <header>
+    <p class="eyebrow">护照证书检查 · PassportCertCheck</p>
+    <h1>离线信任库</h1>
+    <p class="lede">本页是 iOS App「护照证书检查」的信任库更新源，托管离线检查所需的签发国 CSCA 证书、吊销列表（CRL）与已知弱密钥清单。App 默认不发起任何网络请求；只有你在设置中打开「允许联网更新」并点击「立即更新」时才会读取本页文件，且每个文件都会先通过签名与摘要校验，失败则保留原信任库。</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-current">
+    <h2 id="h-current">当前版本</h2>
+    <div class="version-line">
+      <span class="version" id="metaVersion">2026.12.03+chn.crl.13834</span>
+      <span class="pill">Ed25519 签名清单</span>
+    </div>
+    <div class="grid">
+      <div class="stat"><b id="countCsca">621</b><span>CSCA 证书</span></div>
+      <div class="stat"><b id="countCrl">60</b><span>吊销记录</span></div>
+      <div class="stat"><b id="countWeakCerts">58</b><span>弱密钥证书</span></div>
+      <div class="stat"><b id="countWeakPrimes">97</b><span>已知弱素数</span></div>
+    </div>
+    <dl class="rows" style="margin-top:14px">
+      <div class="row"><dt>构建时间</dt><dd id="metaBuiltAt">2026-12-29 11:02 UTC</dd></div>
+      <div class="row"><dt>CRL</dt><dd id="metaCrl">CRL Number 13834 · 下次更新 2027-02-27</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="h-sources">
+    <h2 id="h-sources">数据来源</h2>
+    <dl class="rows">
+      <div class="row"><dt>CSCA 信任库</dt><dd><a href="https://www.bsi.bund.de/SharedDocs/Downloads/DE/BSI/ElekAusweise/CSCA/GermanMasterList.html" rel="noopener">BSI German CSCA Master List</a>（2026-12-03 版）。使用须遵守 BSI 条款：不得为德国 Master List 做广告，也不得暗示与 BSI 合作。</dd></div>
+      <div class="row"><dt>吊销列表</dt><dd><a href="https://pkddownload2.icao.int/CRLs/CHN.crl" rel="noopener">ICAO PKD CRL — China</a>（60 条记录，下次更新 2027-02-27）</dd></div>
+      <div class="row"><dt>弱密钥清单</dt><dd><a href="https://github.com/hannob/passportcerts" rel="noopener">hannob/passportcerts</a>（2026-12-28 公开：58 张弱证书、97 个弱素数）</dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="h-files">
+    <h2 id="h-files">文件清单</h2>
+    <ul class="files" id="fileList">
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="csca_truststore.pack" download>csca_truststore.pack</a><span class="file-size">951 KB</span></div>
+        <div class="file-desc">CSCA 信任库（BSI Master List 快照）</div>
+        <code class="digest">sha256 f0965c5e3d9d895c1a9753d1bf5f23ed837e3baadf92a256caea2706be3c0dd4</code>
+      </li>
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="chn_crl.der" download>chn_crl.der</a><span class="file-size">2.4 KB</span></div>
+        <div class="file-desc">ICAO PKD 中国 CRL（DER）</div>
+        <code class="digest">sha256 4f31f2a4bb7b266f0293840b909aa37405778bb5abd9ba2eaff1ffcf5bc027a9</code>
+      </li>
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="weak_certs.json" download>weak_certs.json</a><span class="file-size">73 KB</span></div>
+        <div class="file-desc">已知弱密钥证书清单</div>
+        <code class="digest">sha256 461fb55e2670e9bfef72e8a8b9f1623d07ed89f23436ef5ccd24c09103929277</code>
+      </li>
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="weak_primes.json" download>weak_primes.json</a><span class="file-size">25 KB</span></div>
+        <div class="file-desc">已知弱素数清单</div>
+        <code class="digest">sha256 986e543d032eca8bbe71126b49f38ec1026cf529980ec967b1b5c1590c13bc93</code>
+      </li>
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="truststore_meta.json" download>truststore_meta.json</a><span class="file-size">1.2 KB</span></div>
+        <div class="file-desc">版本与数据源元数据</div>
+        <code class="digest">sha256 6b818ae9fc36b8f81fda3d33184c27be6cbd1b62b9e3282ea99ee020dc92cd59</code>
+      </li>
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="manifest.json" download>manifest.json</a><span class="file-size" id="manifestSize">—</span></div>
+        <div class="file-desc">文件清单（名称、字节数、SHA-256）</div>
+        <code class="digest" id="manifestDigest">sha256 加载中…</code>
+      </li>
+      <li class="file">
+        <div class="file-top"><a class="file-name" href="manifest.sig" download>manifest.sig</a><span class="file-size" id="sigSize">—</span></div>
+        <div class="file-desc">manifest.json 的 Ed25519 签名</div>
+        <code class="digest" id="sigDigest">sha256 加载中…</code>
+      </li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-update">
+    <h2 id="h-update">在 App 内更新</h2>
+    <ol class="steps">
+      <li>打开「护照证书检查」，在首页或结果页右上角点齿轮进入「设置」。</li>
+      <li>在「信任库更新」一节打开「允许联网更新」（默认关闭）。</li>
+      <li>点「立即更新」。App 会下载 <code>manifest.json</code> 与 <code>manifest.sig</code>，用内置 Ed25519 公钥验签，再逐文件核对字节数与 SHA-256。</li>
+      <li>全部通过后替换本机信任库并显示新版本号；任何一步失败都会保留现有信任库并给出原因。</li>
+    </ol>
+    <p class="note">信任库已随 App 内置，离线即可完成全部检查。不打开开关时 App 不会访问本页，也不会发起任何网络请求。</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-verify">
+    <h2 id="h-verify">校验说明</h2>
+    <dl class="rows">
+      <div class="row"><dt>签名</dt><dd><code>manifest.sig</code> 是对 <code>manifest.json</code> 原始字节的 Ed25519 签名，验证公钥编译在 App 内。</dd></div>
+      <div class="row"><dt>摘要</dt><dd><code>manifest.json</code> 列出每个数据文件的字节数与 SHA-256，任一不一致即拒绝更新。</dd></div>
+      <div class="row"><dt>结构</dt><dd>校验通过后还会完整解析一次信任库结构（CSCA 证书、CRL、弱密钥清单），全部通过才生效。</dd></div>
+    </dl>
+    <pre><code># 下载后手工核对（macOS / Linux）
+shasum -a 256 csca_truststore.pack chn_crl.der weak_certs.json weak_primes.json truststore_meta.json</code></pre>
+    <p class="fine">本页只展示同目录下 <code>manifest.json</code> 与 <code>truststore_meta.json</code> 的信息，不使用第三方脚本、不做访问统计。更新地址：<code>https://bstxzq.github.io/passportcertcheck-truststore/</code></p>
+  </section>
+
+  <footer>
+    <p style="margin:0">本工具仅检测电子签名证书健康度，不构成证件真伪或是否有效通关的官方结论。</p>
+    <nav>
+      <a href="privacy.html">隐私政策</a>
+      <a href="support.html">支持</a>
+      <a href="https://github.com/bstxzq/passportcertcheck-truststore">GitHub 仓库</a>
+    </nav>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var DESC = {
+    'csca_truststore.pack': 'CSCA 信任库（BSI Master List 快照）',
+    'chn_crl.der': 'ICAO PKD 中国 CRL（DER）',
+    'weak_certs.json': '已知弱密钥证书清单',
+    'weak_primes.json': '已知弱素数清单',
+    'truststore_meta.json': '版本与数据源元数据'
+  };
+  var FILE_ORDER = ['csca_truststore.pack', 'chn_crl.der', 'weak_certs.json', 'weak_primes.json', 'truststore_meta.json'];
+
+  function el(id) { return document.getElementById(id); }
+  function fmtBytes(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '—';
+    if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+    if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+    return n + ' B';
+  }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || '—');
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes()) + ' UTC';
+  }
+  function fmtDay(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || '—');
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate());
+  }
+  function hex(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return (b < 16 ? '0' : '') + b.toString(16);
+    }).join('');
+  }
+  function sha256Hex(bytes) {
+    if (!window.crypto || !crypto.subtle) return Promise.resolve(null);
+    return crypto.subtle.digest('SHA-256', bytes).then(hex).catch(function () { return null; });
+  }
+  function fileNode(name, size, digest) {
+    var li = document.createElement('li');
+    li.className = 'file';
+
+    var top = document.createElement('div');
+    top.className = 'file-top';
+    var a = document.createElement('a');
+    a.className = 'file-name';
+    a.href = encodeURIComponent(name);
+    a.setAttribute('download', '');
+    a.textContent = name;
+    var s = document.createElement('span');
+    s.className = 'file-size';
+    s.textContent = fmtBytes(size);
+    top.appendChild(a);
+    top.appendChild(s);
+    li.appendChild(top);
+
+    var d = document.createElement('div');
+    d.className = 'file-desc';
+    d.textContent = DESC[name] || '';
+    li.appendChild(d);
+
+    if (digest) {
+      var c = document.createElement('code');
+      c.className = 'digest';
+      c.textContent = 'sha256 ' + digest;
+      li.appendChild(c);
+    }
+    return li;
+  }
+  function get(url) {
+    return fetch(url, { cache: 'no-store' });
+  }
+  function load() {
+    Promise.all([get('truststore_meta.json'), get('manifest.json')]).then(function (res) {
+      if (!res[0].ok || !res[1].ok) throw new Error('fetch failed');
+      return Promise.all([res[0].json(), res[1].json()]);
+    }).then(function (data) {
+      var meta = data[0], manifest = data[1];
+      if (meta.trustStoreVersion) el('metaVersion').textContent = meta.trustStoreVersion;
+      if (meta.builtAt) el('metaBuiltAt').textContent = fmtDate(meta.builtAt);
+      if (meta.counts) {
+        el('countCsca').textContent = meta.counts.cscaCertificates;
+        el('countCrl').textContent = meta.counts.crlEntries;
+        el('countWeakCerts').textContent = meta.counts.weakCertificates;
+        el('countWeakPrimes').textContent = meta.counts.weakPrimes;
+      }
+      if (meta.sources && meta.sources.crl) {
+        var c = meta.sources.crl;
+        var parts = [];
+        if (c.crlNumber != null) parts.push('CRL Number ' + c.crlNumber);
+        if (c.nextUpdate) parts.push('下次更新 ' + fmtDay(c.nextUpdate));
+        if (parts.length) el('metaCrl').textContent = parts.join(' · ');
+      }
+      if (manifest.files && manifest.files.length) {
+        var byName = {};
+        manifest.files.forEach(function (f) { byName[f.name] = f; });
+        var list = el('fileList');
+        list.textContent = '';
+        FILE_ORDER.forEach(function (name) {
+          var f = byName[name];
+          if (f) list.appendChild(fileNode(f.name, f.bytes, String(f.sha256 || '').toLowerCase()));
+        });
+      }
+      // manifest.json / manifest.sig 不在 manifest 自身清单里：现场计算大小与摘要
+      return Promise.all([get('manifest.json'), get('manifest.sig')]).then(function (r2) {
+        var jobs = [];
+        if (r2[0] && r2[0].ok) {
+          jobs.push(r2[0].arrayBuffer().then(function (buf) {
+            el('manifestSize').textContent = fmtBytes(buf.byteLength);
+            return sha256Hex(buf);
+          }).then(function (h) { if (h) el('manifestDigest').textContent = 'sha256 ' + h; }));
+        } else {
+          el('manifestDigest').textContent = 'sha256 —';
+        }
+        if (r2[1] && r2[1].ok) {
+          jobs.push(r2[1].arrayBuffer().then(function (buf) {
+            el('sigSize').textContent = fmtBytes(buf.byteLength);
+            return sha256Hex(buf);
+          }).then(function (h) { if (h) el('sigDigest').textContent = 'sha256 ' + h; }));
+        } else {
+          el('sigDigest').textContent = 'sha256 —';
+        }
+        return Promise.all(jobs);
+      });
+    }).catch(function () {
+      // 离线或加载失败：保留 HTML 中的静态内容
+      el('manifestDigest').textContent = 'sha256 —';
+      el('sigDigest').textContent = 'sha256 —';
+    });
+  }
+  load();
+})();
+</script>
 </body>
 </html>
